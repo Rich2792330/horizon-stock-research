@@ -65,7 +65,7 @@ export const runRiserScan = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (data.confirmTickers?.length) {
       return scanHighConfidenceRisers({
-        minConfidence: data.minConfidence ?? 70,
+        minConfidence: data.minConfidence ?? 60,
         confirmTickers: data.confirmTickers,
       });
     }
@@ -74,19 +74,6 @@ export const runRiserScan = createServerFn({ method: "POST" })
     const peeked = peekRiserScan();
     if (peeked && peeked.done !== true) return peeked;
     return peeked ?? idleRiserScan();
-  });
-
-export const loadHomeDesk = createServerFn({ method: "POST" })
-  .validator(() => ({}))
-  .handler(async () => {
-    const listedMod = await import("./listed-cache.server");
-    const scanMod = await import("./scan-cache.server");
-    const peekedListed = listedMod.peekListedAnalysis();
-    scanMod.ensureScanLoop();
-    return {
-      listed: peekedListed ? listedMod.slimForHome(peekedListed) : null,
-      scan: scanMod.peekRiserScan(),
-    };
   });
 
 const actionSchema = z.object({

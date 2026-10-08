@@ -160,7 +160,11 @@ function parseChart(
   };
 }
 
-export async function fetchChart(symbol: string, range = "1y"): Promise<BarSeries | null> {
+export async function fetchChart(
+  symbol: string,
+  range = "1y",
+  timeoutMs?: number,
+): Promise<BarSeries | null> {
   const key = `chart:${symbol.toUpperCase()}:${range}`;
   const ttl = range === "1y" || range === "6mo" || range === "3mo" ? TTL.chart : TTL.chartLong;
   return cached(
@@ -189,6 +193,7 @@ export async function fetchChart(symbol: string, range = "1y"): Promise<BarSerie
           `https://query2.finance.yahoo.com${path}`,
         ],
         { "User-Agent": YAHOO_UA, Accept: "application/json" },
+        timeoutMs,
       );
       return parseChart(symbol, data);
     },
@@ -817,7 +822,7 @@ export async function fetchRawBundle(
   const light = opts?.light === true;
 
   const [bar, spy, vix, tnx, uup, hyg, meta, sentiment, governance, social] = await Promise.all([
-    fetchChart(ticker, range),
+    fetchChart(ticker, range, light ? 5_000 : undefined),
     opts?.spy !== undefined ? Promise.resolve(opts.spy) : fetchChart("SPY", spyRange),
     opts?.vix !== undefined ? Promise.resolve(opts.vix) : fetchChart("^VIX", spyRange),
     opts?.tnx !== undefined ? Promise.resolve(opts.tnx) : fetchChart("^TNX", spyRange),

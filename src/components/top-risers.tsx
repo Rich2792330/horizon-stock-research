@@ -4,7 +4,7 @@ import { CompactTriple } from "@/components/horizon-call";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { identityFor } from "@/lib/analysis/listed";
 import type { ScanHit, ScanOutlook, RiserScanReport } from "@/lib/analysis/scan";
-import { clearedRise70, qualifyingRise, RISER_MIN_CONFIDENCE } from "@/lib/analysis/scan";
+import { qualifyingRise, RISER_MIN_CONFIDENCE } from "@/lib/analysis/scan";
 import type { Direction, Horizon, HorizonForecast } from "@/lib/analysis/types";
 import { cn, formatAsOf } from "@/lib/utils";
 
@@ -46,13 +46,14 @@ function fromOut(label: string, hz: Horizon, o?: ScanOutlook): HorizonForecast |
 }
 
 function hitsOf(scan: RiserScanReport | null): ScanHit[] {
-  const min = scan?.minConfidence ?? RISER_MIN_CONFIDENCE;
+  const min = RISER_MIN_CONFIDENCE;
   return [...(scan?.hits ?? [])]
     .filter((h) => qualifyingRise(h, min))
     .sort(
       (a, b) =>
-        b.expectedReturn - a.expectedReturn ||
-        clearedRise70(b, min) - clearedRise70(a, min),
+        b.confidence - a.confidence ||
+        (b.score ?? 0) - (a.score ?? 0) ||
+        b.expectedReturn - a.expectedReturn,
     )
     .slice(0, 12);
 }
@@ -101,7 +102,7 @@ export function TopRisers({
   pauseReason?: string | null;
   onRefresh?: () => void;
 }) {
-  const min = scan?.minConfidence ?? 70;
+  const min = RISER_MIN_CONFIDENCE;
   const liveHits = hitsOf(scan);
   const held = useRef<ScanHit[]>([]);
   if (liveHits.length) held.current = liveHits;
@@ -116,7 +117,7 @@ export function TopRisers({
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-1.5">
             <Radar className="h-3.5 w-3.5 text-fg-muted" />
-            70%+ next month
+            60%+ next month
           </CardTitle>
           {onRefresh && (
             <button
@@ -153,7 +154,7 @@ export function TopRisers({
         ) : (
           <p className="border-t border-border px-3 py-2 text-[11px] leading-snug text-fg-muted">
             {prog.done
-              ? `No name cleared ${min}% sure to rise next month.`
+              ? `No name cleared ${min}% for next month. A single stock's best tested rule was right 57% of the time. Only the S&P 500 and Nasdaq-100 ETFs, while above their own 200-day average, cleared 60% on both halves of a long history (67% and 62% on the weaker half).`
               : "Scores stay on this screen. The bar above is the only thing that moves."}
           </p>
         )}

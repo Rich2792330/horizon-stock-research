@@ -29,7 +29,7 @@ function GuideScreen() {
           </li>
           <li>
             <strong className="text-fg">Find likely risers</strong> — opens the
-            last finished 70%+ next-month list plus your 21 names. A new look
+            last finished 60%+ next-month list plus your 21 names. A new look
             runs in the background and does not swap the list until it finishes.
           </li>
           <li>

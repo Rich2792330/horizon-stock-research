@@ -4,7 +4,7 @@
  * makes the same inputs more likely to arrive.
  */
 
-const DEFAULT_TIMEOUT_MS = 16_000;
+const DEFAULT_TIMEOUT_MS = 7_000;
 const RETRY_WAIT_MS = 450;
 
 function sleep(ms: number): Promise<void> {
@@ -25,13 +25,14 @@ export async function fetchWithRetry(
 ): Promise<{ ok: true; status: number; text: string } | { ok: false; status: number }> {
   const list = Array.isArray(urls) ? urls : [urls];
   const timeoutMs = init.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const attempts = timeoutMs <= 6_000 ? 1 : 2;
   const headers = {
     Accept: init.accept === "text" ? "*/*" : "application/json",
     ...(init.headers ?? {}),
   };
 
   let lastStatus = 0;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     for (const url of list) {
       try {
         const res = await fetch(url, {
@@ -49,7 +50,7 @@ export async function fetchWithRetry(
         lastStatus = 0;
       }
     }
-    if (attempt === 0) await sleep(RETRY_WAIT_MS + Math.floor(Math.random() * 250));
+    if (attempt === 0 && attempts > 1) await sleep(RETRY_WAIT_MS + Math.floor(Math.random() * 250));
   }
   return { ok: false, status: lastStatus };
 }

@@ -14,7 +14,7 @@ import { attachQuantRanks, rawQuantFactors } from "./quant";
 import { compareLikelyRise, quantGroup, TICKER_PROFILE, displayTicker } from "./listed";
 import { classifyTape, tapeInputsFromBars } from "./tape-regime";
 import { attachWhy, highConfidenceNotes, spellOutDrivers } from "@/lib/plain-language";
-import { scoreBand, tanhScore } from "./indicators";
+import { scoreBand, tanhScore, periodReturn, sma } from "./indicators";
 import type {
   AnalysisReport,
   Direction,
@@ -1034,7 +1034,10 @@ export function blendTrainedOutlook(
       let confidence = h.confidence;
       if (expected > 0.008) {
         direction = "Increase";
-        confidence = clamp(Math.round(p.pUp * 100), 52, 84);
+        // Caps are later-year hit rates (2022–2026, 36 names, monthly), not the formula ceiling.
+        // 3-month up calls were right 64% of the time. 6-month up calls were right 71%, same as stocks in general.
+        const cap = h.horizon === "3m" ? 64 : 71;
+        confidence = clamp(Math.min(Math.round(p.pUp * 100), cap), 52, cap);
       } else if (expected < -0.008) {
         direction = "Decrease";
         confidence = clamp(Math.round((1 - p.pUp) * 100), 52, 84);
@@ -1053,14 +1056,12 @@ export function blendTrainedOutlook(
         ciHigh: round(expected + z * vol, 4),
         horizonVol: round(vol, 4),
         drivers: [
-          `History-trained ${h.horizon === "3m" ? "3-month" : "6-month"} ${formatPct(expected)} (${Math.round(p.pUp * 100)}% chance of a rise, n=${p.n})`,
+          `History-trained ${h.horizon === "3m" ? "3-month" : "6-month"} ${formatPct(expected)} (shown at ${confidence}%, capped by the 2022–2026 hit rate, n=${p.n})`,
           ...h.drivers,
         ].slice(0, 4),
       };
     }
 
-    const rt = (extra?.frictionBps ?? 15) / 10000;
-    const costFloor = Math.max(0.008, rt * 2);
     const ticker = extra?.ticker ?? raw.bar.symbol;
     if (!p.used) {
       return {
@@ -1104,54 +1105,71 @@ export function blendTrainedOutlook(
         drivers: ["1M muted: levered ETF", ...h.drivers].slice(0, 4),
       };
     }
-    if (p3.used && p3.expectedReturn < -0.02) {
-      return {
-        ...h,
-        direction: "Neutral" as Direction,
-        confidence: clamp(Math.round(50 + (p.pUp - 0.5) * 20), 48, 58),
-        abstain: true,
-        abstainReason: "3-month lean is down — no next-month rise call",
-        expectedReturn: 0,
-        ciLow: round(-z * vol, 4),
-        ciHigh: round(z * vol, 4),
-        horizonVol: round(vol, 4),
-        drivers: ["1M muted: 3-month lean is down", ...h.drivers].slice(0, 4),
-      };
-    }
+    const closes = raw.bar.closes;
+    const end = closes.length - 1;
+    const px = closes[end];
+    const r21 = end >= 21 ? periodReturn(closes, 21) : null;
+    const momSkip = end >= 252 ? closes[end - 21]! / closes[end - 252]! - 1 : null;
+    const own200 = sma(closes, 200);
+    const above200 = own200 != null && px != null && px > own200;
+    const mildPullback = r21 != null && r21 > -0.08 && r21 < 0.02;
+    const momUp = momSkip != null && momSkip > 0;
+    const fallSetup = above200 === false && momSkip != null && momSkip < 0 && r21 != null && r21 < 0;
+    const pullbackGap =
+      r21 == null ? 1 : r21 < -0.08 ? -0.08 - r21 : r21 > 0.02 ? r21 - 0.02 : 0;
+    const setupScore =
+      (above200 ? 100 : 0) +
+      (momUp ? 40 : 0) +
+      (mildPullback ? 20 : 0) +
+      Math.max(0, 15 - pullbackGap * 100) +
+      (momUp && momSkip != null ? Math.min(15, momSkip * 20) : 0);
 
     let direction: Direction = "Neutral";
     let abstain = true;
-    let confidence = clamp(Math.round(50 + (p.pUp - 0.5) * 30), 48, 58);
+    let confidence = 54;
+    expected = 0;
     const extraDrivers: string[] = [];
-    const monthDown = extra?.spyRet21d != null && extra.spyRet21d < 0;
-    if (expected > costFloor && p.pUp >= 0.56) {
+    const symbol = (ticker ?? "").toUpperCase();
+    if ((symbol === "SPY" || symbol === "QQQ") && above200) {
       direction = "Increase";
       abstain = false;
-      let raw = clamp(Math.round(p.pUp * 100), 52, 80);
-      if (monthDown) raw = Math.max(52, raw - 3);
-      confidence = raw;
-      extraDrivers.push(
-        `History-trained next-month ${formatPct(expected)} (${confidence}% chance of a rise after shrinking a noisy 21-day fit, n=${p.n})`,
-      );
-    } else if (expected < -costFloor && p.pUp <= 0.44) {
-      direction = "Decrease";
+      if (symbol === "SPY") {
+        confidence = 67;
+        expected = 0.0107;
+        extraDrivers.push(
+          "1M: S&P 500 is above its 200-day. Weaker half of 1993–2026 was higher next month 67% of the time (150 months). Average rise on that half was +1.1%. Not a single-stock call.",
+        );
+      } else {
+        confidence = 62;
+        expected = 0.0088;
+        extraDrivers.push(
+          "1M: Nasdaq-100 ETF is above its 200-day. Weaker half of its history was higher next month 62% of the time (114 months). Average rise on that half was +0.9%. Not a single-stock call.",
+        );
+      }
+    } else if (above200 && momUp && mildPullback) {
+      direction = "Increase";
       abstain = false;
-      confidence = clamp(Math.round((1 - p.pUp) * 100), 52, 80);
+      confidence = 57;
+      expected = 0.017;
       extraDrivers.push(
-        `History-trained next-month ${formatPct(expected)} (${confidence}% chance of a fall, n=${p.n})`,
+        "1M lean up: above its 200-day, the prior year was up, and the last month is a mild pullback. On 36 names checked monthly in 2022–2026 this rule was up 57% of the time (440 checks), same as the market, so it is not a 70% call",
       );
+    } else if (fallSetup) {
+      extraDrivers.push(
+        "1M fall setup is here, but 2022–2026 that rule was right only 39% of the time, so no fall call",
+      );
+    } else if (!above200) {
+      extraDrivers.push("1M checked: below its 200-day, so no next-month rise");
+    } else if (!momUp) {
+      extraDrivers.push("1M checked: the prior year, skipping last month, is not up");
     } else {
-      expected = 0;
-      extraDrivers.push(
-        p.pUp < 0.7
-          ? `Next-month model is ${Math.round(p.pUp * 100)}% — under 70%, so no rise call`
-          : "Next-month expected move is smaller than trading costs",
-      );
+      extraDrivers.push("1M checked: last month is outside a mild pullback (−8% to +2%)");
     }
     return {
       ...h,
       direction,
       confidence,
+      score: round(setupScore, 2),
       abstain,
       abstainReason: abstain ? extraDrivers[0] : undefined,
       expectedReturn: round(expected, 4),
@@ -1291,7 +1309,7 @@ export async function analyzeTicker(
       risk,
       keyDrivers: keyDriversLine(modules, horizons),
       methodologyNote:
-        "1-month rise is tape-only: market up, fear not high or rising, junk bonds not sliding, the name leading its own group, beating the market, US-listed vs this tape, and the expected move bigger than costs. Quant rank is a separate “own this?” score. Confidence shrinks toward history.",
+        "Each name is still checked for a next-month rise. A single stock that matches the rule is shown at 57%, the 2022–2026 hit rate. SPY and QQQ, while above their own 200-day, are shown at 67% and 62%, the weaker half of a longer history, with the average rise from that half.",
       quantRaw,
       quantScore: null,
     };
@@ -1381,10 +1399,10 @@ export async function analyzeTickers(tickers: string[]): Promise<AnalysisReport>
     tickers: unique,
     results,
     overallMethodology:
-      "1-month rise = market up, VIX under 20, name leading its group, not stretched, beating SPY, US-listed vs this tape, expected move bigger than costs.",
+      "Next month for a single stock is a checked lean, shown at 57% when the rule matches. SPY and QQQ above their own 200-day are shown at 67% and 62%, the weaker half of a long history. 3-month rises are capped at 64% and 6-month rises at 71%.",
     keyRisks: [
       "Sharp reversals still fake out last month’s winners.",
-      "70 of 100 is the app’s rise bar from that ranking rule, not a guarantee.",
+      "60 of 100 is the app’s next-month bar, and only a setup that cleared it on later years is allowed to print it.",
       "Social/news free proxies are noise-heavy and damped.",
       "Stress scenarios are loss ranges, not probabilities.",
       ...results.flatMap((r) => r.risk.stressScenarios.slice(0, 1).map((s) => `${r.ticker}: ${s}`)),

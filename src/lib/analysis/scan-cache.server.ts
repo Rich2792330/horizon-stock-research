@@ -11,7 +11,7 @@ import {
 } from "./scan";
 import { identityFor, LISTED_STOCKS } from "./listed";
 import { peekListedAnalysis } from "./listed-cache.server";
-import { prefetchMacro, fetchSearchMeta } from "./market-data";
+import { prefetchMacro } from "./market-data";
 import { livePeerSnaps } from "./peer-tape";
 import type { TickerAnalysis } from "./types";
 import type { BarSeries } from "./market-data";
@@ -20,9 +20,10 @@ import type { PeerSnap } from "./peer-tape";
 const DISK = join(process.cwd(), "data", "riser-scan-cache.json");
 const KEY = "risers70:v13:cal2";
 const STALE_MS = 6 * 60 * 60 * 1000;
-const BATCH = 6;
-const TICKER_MS = 8_000;
-const BATCH_MS = 14_000;
+const BATCH = 4;
+const TICKER_MS = 6_000;
+const BATCH_MS = 8_000;
+const STUCK_MS = 18_000;
 const HIT_SHOW = 12;
 const POOL_SHOW = 20;
 
@@ -31,6 +32,8 @@ type Slot = {
   at: number;
   startedAt: number;
   busy: boolean;
+  busySince: number;
+  gen: number;
   report: RiserScanReport | null;
   lastDone: RiserScanReport | null;
   fullPool: ScanHit[];
@@ -57,6 +60,8 @@ function slot(): Slot {
       at: 0,
       startedAt: 0,
       busy: false,
+      busySince: 0,
+      gen: 0,
       report: null,
       lastDone: null,
       fullPool: [],
@@ -173,6 +178,8 @@ function hydrateFromDisk() {
     s.at = 0;
     s.startedAt = 0;
     s.busy = false;
+    s.busySince = 0;
+    s.gen += 1;
     s.fullPool = [];
   }
   if (s.report) return;
@@ -215,7 +222,7 @@ function forDisplay(report: RiserScanReport): RiserScanReport {
     hits: [],
     pool: [],
     notes: [
-      `Checking ${report.scanned.toLocaleString()} of ${report.universeSize.toLocaleString()} names. The 70% list waits until this run finishes.`,
+      `Checking ${report.scanned.toLocaleString()} of ${report.universeSize.toLocaleString()} names. The 60% list waits until this run finishes.`,
     ],
   });
 }
@@ -229,32 +236,6 @@ function decorate(h: ScanHit): ScanHit {
   return { ...h, name: id.name || h.name, industry: id.industry || h.industry };
 }
 
-async function fillIdentity(hits: ScanHit[]): Promise<ScanHit[]> {
-  return Promise.all(
-    hits.map(async (h) => {
-      const missingName = !h.name || h.name.toUpperCase() === h.ticker.toUpperCase();
-      if (!missingName && h.industry) return decorate(h);
-      try {
-        const m = await withDeadline(fetchSearchMeta(h.ticker), 2500, {
-          name: h.name,
-          sector: h.sector,
-          industry: h.industry,
-        });
-        const name =
-          m.name && m.name.toUpperCase() !== h.ticker.toUpperCase() ? m.name : h.name;
-        return decorate({
-          ...h,
-          name: name || h.name,
-          industry: m.industry || h.industry,
-          sector: m.sector || h.sector,
-        });
-      } catch {
-        return decorate(h);
-      }
-    }),
-  );
-}
-
 function mergePool(a: ScanHit[], b: ScanHit[]): ScanHit[] {
   const map = new Map<string, ScanHit>();
   for (const h of [...a, ...b]) map.set(h.ticker, decorate(h));
@@ -262,12 +243,8 @@ function mergePool(a: ScanHit[], b: ScanHit[]): ScanHit[] {
 }
 
 function strength(h: ScanHit): number {
-  const one = !h.abstain && h.direction === "Increase" ? h.confidence : 0;
-  const three =
-    h.h3 && !h.h3.abstain && h.h3.direction === "Increase" ? h.h3.confidence : 0;
-  const six =
-    h.h6 && !h.h6.abstain && h.h6.direction === "Increase" ? h.h6.confidence : 0;
-  return Math.max(one, three, six, h.confidence * 0.25);
+  const one = !h.abstain && h.direction === "Increase" ? 1_000 + h.confidence + (h.score ?? 0) : h.score ?? 0;
+  return one;
 }
 
 function withDeadline<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
@@ -306,8 +283,9 @@ function failedRow(ticker: string): TickerAnalysis {
   };
 }
 
-async function processBatch() {
+async function processBatch(gen: number) {
   const s = slot();
+  if (gen !== s.gen) return;
   hydrateFromDisk();
   const names = universe();
   const n = names.length;
@@ -338,9 +316,11 @@ async function processBatch() {
       hyg: null,
     });
   }
+  if (gen !== slot().gen) return;
   if (!s.peers) {
     s.peers = await withDeadline(livePeerSnaps(), 8_000, []);
   }
+  if (gen !== slot().gen) return;
 
   const slice = names.slice(scanned, scanned + BATCH);
   const rows = await withDeadline(
@@ -356,14 +336,15 @@ async function processBatch() {
     BATCH_MS,
     slice.map(failedRow),
   );
+  if (gen !== slot().gen) return;
   const part = rows.map(toHit).filter((h): h is ScanHit => h != null);
   s.fullPool = mergePool(s.fullPool, part);
   const ranked = [...s.fullPool].sort((a, b) => strength(b) - strength(a));
   const hitsAll = keep70(s.fullPool);
-  const next = Math.min(n, scanned + slice.length);
+  const next = Math.max(slot().report?.scanned ?? 0, Math.min(n, scanned + slice.length));
   const failed = (s.report.failed ?? 0) + rows.filter((r) => r.error || !r.horizons.length).length;
-  const shown = await fillIdentity(hitsAll.slice(0, HIT_SHOW));
-  const poolShow = await fillIdentity(ranked.slice(0, POOL_SHOW));
+  const shown = hitsAll.slice(0, HIT_SHOW).map(decorate);
+  const poolShow = ranked.slice(0, POOL_SHOW).map(decorate);
   save(
     emptyReport({
       scanned: next,
@@ -386,11 +367,30 @@ async function processBatch() {
   );
 }
 
+function skipWedgedBatch() {
+  const s = slot();
+  if (!s.report || s.report.done) return;
+  const n = universe().length;
+  const scanned = Math.min(n, Math.max(0, s.report.scanned) + BATCH);
+  save({
+    ...s.report,
+    scanned,
+    failed: (s.report.failed ?? 0) + BATCH,
+    done: scanned >= n,
+    phase: scanned >= n ? "done" : "searching",
+    notes: [
+      `Skipped a slow batch. ${scanned.toLocaleString()} of ${n.toLocaleString()} names.`,
+    ],
+  });
+}
+
 async function tickOnce() {
   const s = slot();
   if (s.busy) {
-    if (Date.now() - (s.at || 0) > 20_000) s.busy = false;
-    else return;
+    if (Date.now() - s.busySince < STUCK_MS) return;
+    s.gen += 1;
+    s.busy = false;
+    skipWedgedBatch();
   }
   hydrateFromDisk();
   if (s.report?.done) return;
@@ -405,19 +405,21 @@ async function tickOnce() {
     save(
       emptyReport({
         scanned: 0,
-        hits: hitsAll.slice(0, HIT_SHOW),
-        pool: ranked.slice(0, POOL_SHOW),
+        hits: hitsAll.slice(0, HIT_SHOW).map(decorate),
+        pool: ranked.slice(0, POOL_SHOW).map(decorate),
         notes: [`Starting. Running the 1/3/6-month model on all ${universe().length} names.`],
       }),
     );
   }
+  const gen = s.gen;
   s.busy = true;
+  s.busySince = Date.now();
   try {
-    await processBatch();
+    await processBatch(gen);
   } catch {
     /* next tick retries */
   } finally {
-    s.busy = false;
+    if (slot().gen === gen) slot().busy = false;
   }
 }
 
@@ -458,6 +460,7 @@ export function idleRiserScan(): RiserScanReport {
 export function peekRiserScan(): RiserScanReport | null {
   const s = slot();
   hydrateFromDisk();
+  ensureLoop();
   if (s.key !== KEY) return null;
   return s.report ? forDisplay(s.report) : null;
 }
@@ -480,7 +483,9 @@ export function openRiserScan(force = false): RiserScanReport {
   if (!force && s.report && s.report.done !== true) return forDisplay(s.report);
   const keep = (s.report?.hits?.length ? s.report.hits : s.report?.pool) ?? listedPool();
   s.fullPool = force ? [...keep] : mergePool(s.fullPool, keep);
+  s.gen += 1;
   s.busy = false;
+  s.busySince = 0;
   s.macro = null;
   s.peers = null;
   s.startedAt = Date.now();

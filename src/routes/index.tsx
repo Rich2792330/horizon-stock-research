@@ -6,7 +6,8 @@ import { ScreenHeader } from "@/components/screen-header";
 import { TickerLookup } from "@/components/ticker-picker";
 import { TopRisers } from "@/components/top-risers";
 import { LISTED_STOCKS, displayTicker } from "@/lib/analysis/listed";
-import { loadHomeDesk, runHorizonAnalysis, runRiserScan } from "@/lib/analysis/server";
+import { loadHomeDesk } from "@/lib/analysis/home-desk";
+import { runHorizonAnalysis, runRiserScan } from "@/lib/analysis/server";
 import type { RiserScanReport } from "@/lib/analysis/scan";
 import type { AnalysisReport, TickerAnalysis } from "@/lib/analysis/types";
 import { parseTickers } from "@/lib/utils";
@@ -70,6 +71,7 @@ function HomeView({
   scan,
   extra,
   extraBusy,
+  listedUpdating,
   onCheck,
   onRefresh,
 }: {
@@ -77,6 +79,7 @@ function HomeView({
   scan: RiserScanReport | null;
   extra: AnalysisReport | null;
   extraBusy: boolean;
+  listedUpdating: boolean;
   onCheck: (tickers: string[]) => void;
   onRefresh: () => void;
 }) {
@@ -84,10 +87,16 @@ function HomeView({
     <div>
       <ScreenHeader
         title="Your list"
-        subtitle={`${LISTED_STOCKS.length} names you always watch, plus 70%+ next-month risers when a look is finished. Type any other symbol below.`}
+        subtitle={`${LISTED_STOCKS.length} names you always watch, plus 60%+ next-month risers when a look is finished. Type any other symbol below.`}
       />
 
       <TickerLookup busy={extraBusy} onCheck={onCheck} />
+
+      {listedUpdating && (
+        <p className="mb-2 px-1 text-[12px] text-fg-muted">
+          Updating your list with the latest prices. The names stay on screen until the new numbers replace them.
+        </p>
+      )}
 
       {extraBusy && !extra && (
         <p className="mb-3 px-1 text-[12px] text-fg-muted">Checking the symbol you typed…</p>
@@ -132,7 +141,7 @@ export const Route = createFileRoute("/")({
     return {};
   },
   ssr: true,
-  pendingMs: 60_000,
+  pendingMs: 400,
   loader: async () => {
     try {
       const desk = await loadHomeDesk({ data: {} });
@@ -155,22 +164,23 @@ function AnalyzeScreen() {
   const [looked, setLooked] = useState<string[] | null>(fromUrl);
   const [extra, setExtra] = useState<AnalysisReport | null>(null);
   const [extraBusy, setExtraBusy] = useState(false);
-
-  const missingOutlooks =
-    !listed || listed.results.some((r) => !r.error && !r.horizons.length);
+  const [listedUpdating, setListedUpdating] = useState(true);
 
   useEffect(() => {
-    if (!missingOutlooks) return;
     let cancelled = false;
-    void runHorizonAnalysis({ data: { tickers: [...LISTED_STOCKS] } })
+    setListedUpdating(true);
+    void runHorizonAnalysis({ data: { tickers: [...LISTED_STOCKS], fresh: true } })
       .then((next) => {
-        if (!cancelled) setListed(next);
+        if (!cancelled && next) setListed(next);
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => {
+        if (!cancelled) setListedUpdating(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, [missingOutlooks]);
+  }, []);
 
   useEffect(() => {
     if (!looked?.length) {
@@ -194,25 +204,16 @@ function AnalyzeScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    const pull = () =>
-      runRiserScan({ data: {} })
-        .then((next) => {
-          if (cancelled || !next) return;
-          setScan((prev) => {
-            if (!prev) return next;
-            if (
-              next.done === prev.done &&
-              next.scanned === prev.scanned &&
-              next.pool?.length === prev.pool?.length
-            ) {
-              return prev;
-            }
-            return next;
-          });
-        })
-        .catch(() => null);
-    void pull();
-    const tick = window.setInterval(pull, 2000);
+    let tick = 0;
+    const apply = (next: RiserScanReport | null) => {
+      if (cancelled || !next) return;
+      setScan(next);
+    };
+    const resume = data.scan != null && data.scan.done === false;
+    void runRiserScan({ data: resume ? {} : { fresh: true } }).then(apply).catch(() => null);
+    tick = window.setInterval(() => {
+      void runRiserScan({ data: {} }).then(apply).catch(() => null);
+    }, 2500);
     return () => {
       cancelled = true;
       window.clearInterval(tick);
@@ -226,6 +227,7 @@ function AnalyzeScreen() {
       scan={scan}
       extra={extra}
       extraBusy={extraBusy}
+      listedUpdating={listedUpdating}
       onCheck={setLooked}
       onRefresh={() => {
         void runRiserScan({ data: { fresh: true } })

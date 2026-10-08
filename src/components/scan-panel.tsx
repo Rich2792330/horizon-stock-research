@@ -9,7 +9,7 @@ import { Radar } from "lucide-react";
 export function ScanPanel({ report }: { report: RiserScanReport }) {
   const mins =
     report.durationMs != null ? (report.durationMs / 60000).toFixed(1) : null;
-  const min = report.minConfidence || 70;
+  const min = report.minConfidence || 60;
   const hits = report.hits.filter(
     (h) => h.direction === "Increase" && !h.abstain && h.confidence >= min,
   );
@@ -41,7 +41,7 @@ export function ScanPanel({ report }: { report: RiserScanReport }) {
           {hits.length === 0 ? (
             <p className="px-5 py-6 text-sm leading-relaxed text-fg-muted">
               {report.done === false
-                ? "Still searching — only names that clear 70% sure will appear."
+                ? "Still searching — only names that clear 60% sure will appear."
                 : `The search finished. It checked ${report.scanned} names and none were at least ${min}% sure of a next-month rise. That is a completed result. Weaker names are not listed.`}
             </p>
           ) : (
@@ -55,7 +55,7 @@ export function ScanPanel({ report }: { report: RiserScanReport }) {
                     <th className="px-3 py-2 font-medium">Change</th>
                     <th className="px-3 py-2 font-medium">Range</th>
                     <th className="px-3 py-2 font-medium">Sure</th>
-                    <th className="px-4 py-2 font-medium sm:px-5">Why 70%+</th>
+                    <th className="px-4 py-2 font-medium sm:px-5">Why 60%+</th>
                   </tr>
                 </thead>
                 <tbody>

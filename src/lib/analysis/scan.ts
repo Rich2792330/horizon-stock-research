@@ -7,7 +7,7 @@ import type { Direction, TickerAnalysis } from "./types";
 export { SCAN_UNIVERSE } from "./scan-universe";
 export const SCAN_UNIVERSE_SIZE = SCAN_UNIVERSE.length;
 
-export const RISER_MIN_CONFIDENCE = 70;
+export const RISER_MIN_CONFIDENCE = 60;
 
 export interface ScanOutlook {
   direction: Direction;
@@ -59,14 +59,15 @@ export interface RiserScanReport {
   phase?: "searching" | "testing" | "done";
 }
 
-/** 70%+ rise next month only. Drop 3x ETFs, non-US listings, and 3-month down conflicts. */
+/** Next-month rise at the measured bar. Drop 3x ETFs and non-US listings. */
 export function qualifyingRise(
   h: ScanHit,
   min = RISER_MIN_CONFIDENCE,
 ): { horizon: "1m"; confidence: number } | null {
   if (isForeignListing(h.ticker) || isLeveredEtf(h.ticker)) return null;
   if (h.liquidityFlag === "low") return null;
-  if (h.h3 && h.h3.direction === "Decrease" && !h.h3.abstain) return null;
+  const indexTape = h.ticker === "SPY" || h.ticker === "QQQ";
+  if (!indexTape && h.h3 && h.h3.direction === "Decrease" && !h.h3.abstain) return null;
   if (h.direction === "Increase" && !h.abstain && h.confidence >= min) {
     return { horizon: "1m", confidence: h.confidence };
   }

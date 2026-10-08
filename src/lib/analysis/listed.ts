@@ -89,19 +89,19 @@ export function quantGroup(ticker: string, industry?: string | null, sector?: st
   return "other";
 }
 
-/** Higher = more likely a next-month rise. Increase + high sure% first. */
+/** Higher = more likely a next-month rise. Full setups first, then the closest misses. */
 export function riseSortScore(r: TickerAnalysis): number {
   if (r.error || !r.horizons.length) return -10_000;
   const h = r.horizons.find((x) => x.horizon === "1m");
   if (!h) return -10_000;
-  const exp = h.expectedReturn ?? 0;
+  const setup = h.score ?? 0;
   if (h.direction === "Increase" && !h.abstain) {
-    return 2_000 + h.confidence + exp * 80;
+    return 2_000 + h.confidence + setup;
   }
   if (h.direction === "Decrease" && !h.abstain) {
-    return h.confidence * 0.05 + exp * 80;
+    return h.confidence * 0.05 + (h.expectedReturn ?? 0) * 80;
   }
-  return 400 + exp * 80 + h.confidence * 0.2;
+  return 400 + setup;
 }
 
 export function compareLikelyRise(a: TickerAnalysis, b: TickerAnalysis): number {

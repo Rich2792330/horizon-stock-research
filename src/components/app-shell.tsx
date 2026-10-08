@@ -22,7 +22,7 @@ const NAV = [
     to: "/scan",
     label: "Find risers",
     short: "Risers",
-    hint: "70%+ next month",
+    hint: "60%+ next month",
     icon: Radar,
     match: (p: string) => p.startsWith("/scan"),
   },
