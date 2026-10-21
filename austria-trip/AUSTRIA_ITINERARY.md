@@ -10,14 +10,16 @@ Christmas Markets, Beginner Ski Fun & Family Towns
 - **Jan 1:** Salzburg market one last time, then fly out
 - **Extensions:** Munich (Germany, 4 hrs direct from Vienna) or Transalpin train from Innsbruck to Zürich via Switzerland
 
+**Note on Accommodations:** Peak Christmas season — book ASAP. Prices are approximate based on recent searches (Dec is high season). Exact live rates and availability change; always verify on Booking.com, hotel sites, or call directly for your dates and family of 4 (2 adults + boys 12 & 14). Family rooms/suites preferred.
+
 ---
 
 ## December 19–22 — Vienna
 
 **Accommodation Recommendations**
-- **Hotel Rathauspark**: Directly across from Rathausplatz market. Renovated 1880s town palace. Suites sleep 4 with sofa bed. ~€297/night average in December.
-- **Hotel Zipser**: Family-run Art Nouveau building, short walk from the square. Deluxe Quadruple available. ~€218–245/night.
-- **25hours Hotel beim MuseumsQuartier**: Playful design, kids' welcome packs, children's museum nearby. Gigantic rooms with kitchenette from ~€229. Average ~€258/night.
+- **Hotel Rathauspark**: Directly across from Rathausplatz market. Renovated 1880s town palace. Suites/family rooms sleep 4 with sofa bed. Approx. €250–350/night in December (higher end for larger rooms; Dec is peak).
+- **Hotel Zipser**: Family-run Art Nouveau building, short walk from the square. Deluxe Quadruple available. Approx. €200–250/night (December averages toward upper end).
+- **25hours Hotel beim MuseumsQuartier**: Playful design, kids' welcome packs, children's museum nearby. Gigantic rooms with kitchenette. Approx. €250–300+/night in Dec for family-sized rooms.
 
 **Day 1 (Dec 19)**
 - Morning: Schönbrunn Palace + its own Christmas market (runs through Jan 6)
@@ -46,11 +48,11 @@ Christmas Markets, Beginner Ski Fun & Family Towns
 - Evening: **Mozartplatz outdoor ice skating** — right in the old town, open through January. Teens will love skating next to the Mozart monument at night.
 
 **Accommodation Recommendations (Dec 23–26)**
-- **Boutiquehotel am Dom**: 100 m from Domplatz market, in an 800-year-old townhouse.
-- **Small Luxury Hotel Goldgasse**: Similar distance, highly rated (9.6).
+- **Boutiquehotel am Dom**: 100 m from Domplatz market, in an 800-year-old townhouse. Approx. €200–400/night depending on room and exact dates.
+- **Small Luxury Hotel Goldgasse**: Similar distance, highly rated (9.6). Check for family options.
 - **Hotel Wolf**: 70 m from Mozartplatz (your ice-skating stop).
-- **Arthotel Blaue Gans**: Splurge option — 600-year-old inn at the foot of the fortress with family suites. ~€150–340/night.
-- Official Christmas package (salzburg.info): 4-star from ~€670/person for 3 nights (double), 5-star from ~€1,150. Includes breakfast, festive dinner Dec 24, concert Dec 25, carriage ride. Request-only.
+- **Arthotel Blaue Gans**: Splurge option — 600-year-old inn at the foot of the fortress with family suites. ~€150–340/night range.
+- Official Christmas package (salzburg.info): 4-star from ~€670/person for 3 nights (double), 5-star from ~€1,150. Includes breakfast, festive dinner Dec 24, concert Dec 25, carriage ride. Request-only; factor for family of 4.
 
 ## December 24 — Quiet Day (Christmas Eve)
 
@@ -75,11 +77,11 @@ Train or drive from Salzburg, ~1.5 hours.
 
 **Accommodation Recommendations**
 **Zell am See:**
-- **Familotel Amiamo**: Ski-in/ski-out next to the gondola. Supervised kids' club 6 days/week, 2 indoor pools, all-inclusive dining default. Beginner slopes 5-min walk. Strong family pick.
+- **Familotel Amiamo**: Ski-in/ski-out next to the gondola. Supervised kids' club 6 days/week, 2 indoor pools, all-inclusive dining default. Beginner slopes 5-min walk. Strong family pick. Approx. from €300+/night (higher in peak; all-inclusive options available; Christmas packages exist).
 - **ALPIN Das Sporthotel**: Right by the cityXpress cable car, 3 min from center. Covered pool and saunas.
 - **Das Zellersee**: Most-booked family hotel in town (8.7 rating).
-- **Grand Hotel**: On a private peninsula on the lake with private beach and kids' club (Dec 20–March). 5=4 Mountain Christmas deal from ~€1,185 for 5 nights.
-- ~€130–400/night depending on category.
+- **Grand Hotel**: On a private peninsula on the lake with private beach and kids' club (Dec 20–March). 5=4 Mountain Christmas deal from ~€1,185 for 5 nights. Other winter packages available.
+- Typical range ~€130–400/night depending on category and meals.
 
 **Kaprun:**
 - **Das Alpenhaus**: At the foot of the Kitzsteinhorn, steps from Maiskogel lift. Two-level spa with indoor/outdoor pools.
@@ -88,7 +90,7 @@ Train or drive from Salzburg, ~1.5 hours.
 - **Lederer Boutique Hotel**: Family-run, free Tauern Spa pool access included.
 - **Hotel Gasthof Mitteregger**: New Year package for Familienzimmer (up to 4) from ~€1,887 total (half-board plus, New Year's buffet + wellness). Bookable now.
 - 65 m² apartment for 4: ~€850 for the full week (no meals).
-- ~€150–340/night typical.
+- Typical ~€150–340/night.
 
 **Bramberg:**
 - **Hotel Senningerbräu**: 200 m from Smaragdbahn cable car and the world's longest illuminated toboggan run. Family-run for 5 generations. ~€276/night.
