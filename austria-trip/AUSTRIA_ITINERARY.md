@@ -21,12 +21,12 @@ Christmas Markets, Beginner Ski Fun & Family Towns
 
 **Day 1 (Dec 19)**
 - Morning: Schönbrunn Palace + its own Christmas market (runs through Jan 6)
-- Afternoon: Prater — Ferris wheel + Jesuitenwiese sledding hill (30–60 m slope, right by the wheel; needs snow)
+- Afternoon: Prater — Giant Ferris wheel (Riesenrad) + Prater Wintermarkt (food stalls, games, and lights; no snow needed). Optional: nearby outdoor ice skating at Wiener Eistraum (artificial ice rink at Rathausplatz, open in winter regardless of snow — fun for the boys).
 - Evening: Classical concert — Mozart or Strauss in a palace hall. Book ahead; mid-December is peak before holiday crowds.
 
 **Day 2 (Dec 20)**
 - Morning: Hofburg museums or free shopping
-- Afternoon: TürkenschanzPark sledding in the 18th district (open hills if snow)
+- Afternoon: Explore more of the Rathausplatz Christkindlmarkt or visit the Natural History Museum / Technical Museum (interactive exhibits the boys will enjoy; no snow dependence)
 - Evening: Rathausplatz Christkindlmarkt — open 10 a.m.–10 p.m., free entry, mulled wine, big illuminated tree
 
 **Day 3 (Dec 21)**
